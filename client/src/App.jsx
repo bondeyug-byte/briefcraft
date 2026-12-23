@@ -1,8 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  AlertTriangle,
-  HelpCircle,
   Copy,
   Printer,
   Mic,
@@ -16,15 +13,44 @@ import {
   Plus,
   Check,
   X,
-  RotateCcw
+  RotateCcw,
+  ArrowRight,
+  Zap
 } from 'lucide-react';
 
 const PROJECT_TYPES = [
   { id: 'auto', label: 'Auto-detect' },
-  { id: 'web-app', label: 'Web & App' },
-  { id: 'brand-design', label: 'Brand & Design' },
-  { id: 'video-editing', label: 'Video Editing' },
-  { id: 'creator-sponsorship', label: 'Creator Sponsorship' }
+  { id: 'web-app', label: 'Web & app' },
+  { id: 'creator-sponsorship', label: 'Creator sponsorship' },
+  { id: 'video-editing', label: 'Video editing' },
+  { id: 'brand-design', label: 'Brand & design' }
+];
+
+const STARTER_EXAMPLES = [
+  {
+    id: 'vague-web',
+    label: 'Vague website request',
+    type: 'web-app',
+    tag: 'Web & App',
+    blurb: 'Classic client chat with subjective design adjectives, missing content owner, and an ASAP deadline.',
+    text: 'Hi! We run a yoga studio in Pune. We need a modern website quickly with a login system and professional design. Budget is around ₹60,000. Members should be able to view classes and book a slot. Make it look premium like top wellness brands.'
+  },
+  {
+    id: 'game-site',
+    label: 'Game site, growing scope',
+    type: 'web-app',
+    tag: 'Scope Risk',
+    blurb: 'Clear launch deliverables mixed with vague timeline, missing hosting details, and risky revision expectations.',
+    text: 'Launching our indie game next month and need a website with a trailer at the top, a Discord link, and a newsletter signup. We want unlimited revisions until it feels right and payment after launch. Budget maybe 45k.'
+  },
+  {
+    id: 'restaurant-site',
+    label: 'Restaurant site, assets not ready',
+    type: 'web-app',
+    tag: 'Missing Assets',
+    blurb: 'Confirmed page list and online ordering paired with unready photos, vague references, and no payment gateway.',
+    text: 'Hi, we run a family restaurant and need a 4-page site: home, menu, about, contact. Customers should be able to order online. My cousin will send photos later. Please make it clean and fast, launch soon.'
+  }
 ];
 
 const HISTORY_KEY = 'briefcraft_history_v1';
@@ -126,6 +152,8 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState(loadHistory);
 
+  const requestBoxRef = useRef(null);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('briefcraft_theme', theme);
@@ -155,6 +183,15 @@ export default function App() {
     const next = [entry, ...history.filter((h) => h.id !== entry.id)];
     setHistory(next);
     saveHistory(next);
+  }
+
+  function applyExample(ex) {
+    setText(ex.text);
+    setProjectType(ex.type);
+    setMaskedPreview(null);
+    setError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => requestBoxRef.current?.focus(), 250);
   }
 
   async function handlePreviewMask() {
@@ -228,6 +265,7 @@ export default function App() {
       setPendingChanges([]);
       setReplyConflicts([]);
       persistSession(withId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err.message || 'Could not analyse request.');
     } finally {
@@ -396,17 +434,39 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <div className="brand">
+        <div className="brand" onClick={() => setAnalysis(null)}>
           <span className="brand-name">BriefCraft</span>
           <span className="status-pill">
             <span className={`dot ${health.mode === 'ai' ? '' : 'warn'}`} />
-            {health.mode === 'ai' ? 'AI Online' : 'Quick Check Mode'}
+            {health.mode === 'ai' ? 'Online' : 'Quick Check'}
           </span>
         </div>
+
+        {!analysis && (
+          <nav className="nav-links" aria-label="Landing sections">
+            <a href="#how-it-works">How it works</a>
+            <a href="#accuracy">Accuracy</a>
+            <a href="#examples">Examples</a>
+          </nav>
+        )}
+
         <div className="topbar-actions">
-          {analysis && (
+          {analysis ? (
             <button className="btn btn-sm" onClick={() => setAnalysis(null)}>
               <RotateCcw size={14} /> New request
+            </button>
+          ) : (
+            <button
+              className="btn btn-dark btn-sm"
+              onClick={() => {
+                if (history.length) {
+                  setAnalysis(history[0].analysis);
+                } else {
+                  requestBoxRef.current?.focus();
+                }
+              }}
+            >
+              <Sparkles size={13} /> Open workspace
             </button>
           )}
           <button className="btn btn-sm" onClick={() => setHistoryOpen(true)}>
@@ -424,86 +484,228 @@ export default function App() {
 
       <main className="container">
         {!analysis ? (
-          <section className="hero">
-            <div>
-              <span className="badge b-warn" style={{ marginBottom: 12 }}>
-                Zero-Assumption Brief Builder
-              </span>
-              <h1>Turn a vague client message into a clear project brief.</h1>
-              <p className="lede">
-                Paste a messy WhatsApp message or email. BriefCraft separates what the client actually confirmed
-                (quoting their exact words), what is vague, and what is still undecided.
-              </p>
-              <ul className="promise-list">
-                <li><CheckCircle2 size={17} color="var(--ok)" /> Every Confirmed point carries a verbatim client quote verified by code.</li>
-                <li><AlertTriangle size={17} color="var(--warn)" /> Vague English &amp; Hinglish words and risky clauses are flagged automatically.</li>
-                <li><HelpCircle size={17} color="var(--miss)" /> Unsettled decisions stay <b>TO BE CONFIRMED</b> until the client answers.</li>
-                <li><ShieldCheck size={17} color="var(--accent)" /> Emails, phones, PAN, Aadhaar, and UPI IDs are masked before any AI call.</li>
-              </ul>
-            </div>
-
-            <form className="card" onSubmit={handleAnalyse}>
-              <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent)' }}>
-                Project Type
+          <>
+            {/* HERO */}
+            <section className="hero">
+              <div>
+                <h1>Turn a vague client request into a clear project brief.</h1>
+                <p className="lede">
+                  Paste a client&apos;s message or email. BriefCraft shows what they actually asked for, what is vague,
+                  and what they haven&apos;t decided yet, then drafts an editable brief you can send.
+                </p>
+                <ul className="promise-list">
+                  <li><span className="p-dot ok" /> Confirmed points quote the client word for word</li>
+                  <li><span className="p-dot warn" /> Vague words like &ldquo;modern&rdquo;, &ldquo;quickly&rdquo;, and &ldquo;jaldi&rdquo; are flagged</li>
+                  <li><span className="p-dot miss" /> Missing decisions become prioritized questions you can send</li>
+                </ul>
               </div>
-              <div className="chips">
-                {PROJECT_TYPES.map((pt) => (
-                  <button
-                    type="button"
-                    key={pt.id}
-                    className={`chip ${projectType === pt.id ? 'active' : ''}`}
-                    onClick={() => setProjectType(pt.id)}
-                  >
-                    {pt.label}
+
+              <form className="card" onSubmit={handleAnalyse}>
+                <div className="card-kicker">Client Request</div>
+                <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Project type</div>
+                <div className="chips">
+                  {PROJECT_TYPES.map((pt) => (
+                    <button
+                      type="button"
+                      key={pt.id}
+                      className={`chip ${projectType === pt.id ? 'active' : ''}`}
+                      onClick={() => setProjectType(pt.id)}
+                    >
+                      {pt.label}
+                    </button>
+                  ))}
+                </div>
+                <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 10 }}>
+                  Adds the missing-decision checks that matter for this kind of work.
+                </p>
+
+                {error && <div className="error-box">{error}</div>}
+
+                <textarea
+                  ref={requestBoxRef}
+                  rows={6}
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setMaskedPreview(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleAnalyse(e);
+                  }}
+                  placeholder="Paste any client request here... (e.g., 'Build a modern website quickly with 20 day deadline and ₹2,00,000 budget')"
+                />
+
+                <div className="input-meta">
+                  <button type="button" className="link-btn" onClick={handlePreviewMask}>
+                    {maskedPreview ? 'Hide masked preview' : 'Review what is sent to the AI'} — personal details are masked first
                   </button>
-                ))}
-              </div>
+                  <span className="mono">{text.length} / 20,000</span>
+                </div>
 
-              {error && <div className="error-box">{error}</div>}
+                {maskedPreview && (
+                  <div className="item" style={{ marginBottom: 12 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                      Masked preview ({maskedPreview.maskedCount} sensitive item(s) replaced):
+                    </div>
+                    <div className="mono" style={{ fontSize: 12, whiteSpace: 'pre-wrap', color: 'var(--muted)' }}>
+                      {maskedPreview.masked}
+                    </div>
+                  </div>
+                )}
 
-              <textarea
-                rows={8}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  setMaskedPreview(null);
-                }}
-                placeholder="Paste the client's message or email here (minimum 20 characters)..."
-              />
+                <div className="example-pills">
+                  {STARTER_EXAMPLES.map((ex) => (
+                    <button key={ex.id} type="button" className="example-pill" onClick={() => applyExample(ex)}>
+                      <Zap size={12} color="var(--accent)" /> Example: {ex.label}
+                    </button>
+                  ))}
+                </div>
 
-              <div className="input-meta">
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <label className="dropzone">
+                  <FileText size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                  <b>Attach a text or email file</b> (.txt, .md, .eml) — read locally in your browser
+                  <input type="file" accept=".txt,.md,.eml" hidden onChange={handleFileAttach} />
+                </label>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                   <button type="button" className="btn btn-sm" onClick={handleVoiceToggle}>
                     {listening ? <MicOff size={14} /> : <Mic size={14} />}
-                    {listening ? 'Stop voice' : 'Dictate'}
+                    {listening ? 'Stop dictation' : 'Dictate the request'}
                   </button>
-                  <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
-                    <FileText size={14} /> Attach .txt/.md
-                    <input type="file" accept=".txt,.md,.eml" hidden onChange={handleFileAttach} />
-                  </label>
-                  <button type="button" className="btn btn-sm" onClick={handlePreviewMask}>
-                    <ShieldCheck size={14} /> {maskedPreview ? 'Hide masked' : 'Review what is sent'}
-                  </button>
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    <ShieldCheck size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                    No server storage
+                  </span>
                 </div>
-                <span className="mono">{text.length} / 20,000</span>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center', padding: '12px 16px' }}
+                  disabled={loading}
+                >
+                  {loading ? 'Analysing request...' : 'Review request (Ctrl + Enter)'}
+                </button>
+              </form>
+            </section>
+
+            {/* HOW IT WORKS */}
+            <section id="how-it-works" className="landing-section">
+              <div className="section-head">
+                <div className="card-kicker">How it works</div>
+                <h2>Six steps from messy chat to an agreed brief</h2>
+                <p>The AI suggests, but deterministic code verifies every quote before anything is marked Confirmed.</p>
               </div>
 
-              {maskedPreview && (
-                <div className="item" style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-                    Masked preview ({maskedPreview.maskedCount} sensitive item(s) hidden before AI):
-                  </div>
-                  <div className="mono" style={{ fontSize: 12, whiteSpace: 'pre-wrap', color: 'var(--muted)' }}>
-                    {maskedPreview.masked}
-                  </div>
+              <div className="pipeline-grid">
+                <div className="pipe-step">
+                  <div className="step-k">1 · Input</div>
+                  <h4>Paste or dictate</h4>
+                  <p>Drop in a WhatsApp chat, email, voice note, or local file.</p>
                 </div>
-              )}
+                <div className="pipe-step code">
+                  <div className="step-k">2 · Mask (Code)</div>
+                  <h4>Strip PII first</h4>
+                  <p>Emails, phones, PAN, Aadhaar &amp; UPI replaced before AI sees text.</p>
+                </div>
+                <div className="pipe-step ai">
+                  <div className="step-k">3 · Extract (AI)</div>
+                  <h4>Parse points</h4>
+                  <p>Gemini lists Confirmed, Unclear, and Missing items with quotes.</p>
+                </div>
+                <div className="pipe-step code">
+                  <div className="step-k">4 · Verify (Code)</div>
+                  <h4>Check quotes</h4>
+                  <p>Server matches quotes character-by-character; unverified items drop.</p>
+                </div>
+                <div className="pipe-step ai">
+                  <div className="step-k">5 · Clarify (AI)</div>
+                  <h4>Draft questions</h4>
+                  <p>Open points become plain questions ready for WhatsApp or Email.</p>
+                </div>
+                <div className="pipe-step code">
+                  <div className="step-k">6 · Brief (Code)</div>
+                  <h4>Zero guessing</h4>
+                  <p>Confirmed points build the brief; open fields read TO BE CONFIRMED.</p>
+                </div>
+              </div>
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px 16px' }} disabled={loading}>
-                {loading ? 'Analysing request...' : 'Review request'}
-              </button>
-            </form>
-          </section>
+              <div className="grid-4">
+                <div className="stat-card">
+                  <div className="lbl">Stage 1 · Understood</div>
+                  <p>Plain summary, verified Confirmed quotes, vague flags, missing decisions, and risky clause warnings.</p>
+                </div>
+                <div className="stat-card">
+                  <div className="lbl">Stage 2 · Clarify</div>
+                  <p>Impact-ordered client questions plus a client reply checker where you Accept or Reject every change.</p>
+                </div>
+                <div className="stat-card">
+                  <div className="lbl">Stage 3 · Scope &amp; Ideas</div>
+                  <p>Interactive checklist of confirmed deliverables kept strictly separate from optional AI ideas.</p>
+                </div>
+                <div className="stat-card">
+                  <div className="lbl">Stage 4 · Final Brief</div>
+                  <p>Inline-editable brief, clean PDF export, and a live Build Prompt that marks open points as do-not-assume.</p>
+                </div>
+              </div>
+            </section>
+
+            {/* ACCURACY & GUARDRAILS */}
+            <section id="accuracy" className="landing-section">
+              <div className="section-head">
+                <div className="card-kicker">Accuracy &amp; Zero-Assumption Guardrails</div>
+                <h2>Built so the AI never invents a requirement</h2>
+                <p>Every rule below is enforced in server code—even if the model paraphrases or goes offline.</p>
+              </div>
+
+              <div className="grid-3">
+                <div className="stat-card">
+                  <div className="val">0%</div>
+                  <div className="lbl">Unverified confirmations</div>
+                  <p>Any Confirmed point whose quote is not found verbatim in the client&apos;s words is automatically downgraded to Unclear.</p>
+                </div>
+                <div className="stat-card">
+                  <div className="val">100%</div>
+                  <div className="lbl">PII masked before AI</div>
+                  <p>Personal contact info and Indian IDs are replaced with placeholders before calling Gemini, and previewable before send.</p>
+                </div>
+                <div className="stat-card">
+                  <div className="val">Offline</div>
+                  <div className="lbl">Quick Check fallback</div>
+                  <p>If no AI key is set or the model is unreachable, a labelled deterministic check still flags vague words and risky terms.</p>
+                </div>
+              </div>
+            </section>
+
+            {/* EXAMPLES */}
+            <section id="examples" className="landing-section">
+              <div className="section-head">
+                <div className="card-kicker">Try it immediately</div>
+                <h2>Test with a realistic client request</h2>
+                <p>Click any example to load it into the request box above and run the full 4-stage review.</p>
+              </div>
+
+              <div className="grid-3">
+                {STARTER_EXAMPLES.map((ex) => (
+                  <div key={ex.id} className="example-card">
+                    <div>
+                      <span className="badge b-warn">{ex.tag}</span>
+                      <h3>{ex.label}</h3>
+                      <p>{ex.blurb}</p>
+                    </div>
+                    <button type="button" className="btn btn-sm" onClick={() => applyExample(ex)}>
+                      Load example <ArrowRight size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <footer className="site-footer">
+              <span><b>BriefCraft</b> — Don&apos;t assume. Understand before you build.</span>
+              <span>Zero server storage · PII masked before AI · Offline Quick Check fallback</span>
+            </footer>
+          </>
         ) : (
           <>
             {analysis.mode === 'quick-check' && (
@@ -552,7 +754,7 @@ export default function App() {
                               <span className="badge b-ok">{c.category}</span>
                             </div>
                             <div style={{ fontSize: 13, color: 'var(--muted)' }}>{c.detail}</div>
-                            <span className="quote">“{c.quote}”</span>
+                            <span className="quote">&ldquo;{c.quote}&rdquo;</span>
                           </div>
                         ))}
                       </div>
@@ -567,7 +769,7 @@ export default function App() {
                             <span className="badge b-warn">Unclear</span>
                           </div>
                           <div style={{ fontSize: 13, color: 'var(--muted)' }}>{u.detail}</div>
-                          {u.quote && <span className="quote">“{u.quote}”</span>}
+                          {u.quote && <span className="quote">&ldquo;{u.quote}&rdquo;</span>}
                         </div>
                       ))}
                     </div>
@@ -595,7 +797,7 @@ export default function App() {
                                 <strong>{r.label}</strong>
                                 <span className="badge b-miss">Risky wording</span>
                               </div>
-                              <span className="quote">“{r.quote}”</span>
+                              <span className="quote">&ldquo;{r.quote}&rdquo;</span>
                               <div style={{ fontSize: 13, marginTop: 8, color: 'var(--muted)' }}>
                                 <b>Suggested reply:</b> {r.suggestedReply}
                               </div>
@@ -657,7 +859,7 @@ export default function App() {
                             <span className="badge b-miss">Conflict with earlier message</span>
                             <div style={{ fontWeight: 600, marginTop: 4 }}>{c.title}</div>
                             <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                              Earlier: “{c.earlierQuote}” · Reply: “{c.replyQuote}”
+                              Earlier: &ldquo;{c.earlierQuote}&rdquo; · Reply: &ldquo;{c.replyQuote}&rdquo;
                             </div>
                           </div>
                         ))}
@@ -673,7 +875,7 @@ export default function App() {
                               <span className="badge b-warn">{ch.type}</span>
                             </div>
                             <div style={{ fontSize: 13, color: 'var(--muted)' }}>{ch.detail}</div>
-                            {ch.quote && <span className="quote">“{ch.quote}”</span>}
+                            {ch.quote && <span className="quote">&ldquo;{ch.quote}&rdquo;</span>}
                             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                               <button className="btn btn-primary btn-sm" onClick={() => handleApproveChange(ch)}>
                                 <Check size={13} /> Accept into brief
@@ -707,7 +909,7 @@ export default function App() {
                             <div>
                               <div style={{ fontWeight: 600, textDecoration: d.done ? 'line-through' : 'none' }}>{d.title}</div>
                               <div style={{ fontSize: 13, color: 'var(--muted)' }}>{d.detail}</div>
-                              {d.quote && <span className="quote">“{d.quote}”</span>}
+                              {d.quote && <span className="quote">&ldquo;{d.quote}&rdquo;</span>}
                             </div>
                           </label>
                         ))
@@ -801,10 +1003,8 @@ export default function App() {
 
               <aside className="sidebar">
                 <div className="card">
-                  <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent)' }}>
-                    Readiness Score
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
+                  <div className="card-kicker">Readiness Score</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 4 }}>
                     <span className="score-big">{analysis.readiness.score}</span>
                     <span style={{ color: 'var(--muted)' }}>/ 100</span>
                     <span className={`badge ${analysis.readiness.score >= 80 ? 'b-ok' : analysis.readiness.score >= 50 ? 'b-warn' : 'b-miss'}`} style={{ marginLeft: 'auto' }}>
@@ -816,9 +1016,7 @@ export default function App() {
                 </div>
 
                 <div className="card">
-                  <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent)', marginBottom: 8 }}>
-                    The Client’s Words
-                  </div>
+                  <div className="card-kicker">The Client&rsquo;s Words</div>
                   <HighlightedOriginal
                     text={analysis.originalText}
                     confirmed={analysis.confirmed}
