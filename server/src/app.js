@@ -37,7 +37,7 @@ export function createApp() {
     res.json({
       ok: true,
       mode: hasKey ? 'ai' : 'quick-check',
-      model: hasKey ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : 'offline-quick-check',
+      model: hasKey ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite') : 'offline-quick-check',
       timestamp: new Date().toISOString()
     });
   });

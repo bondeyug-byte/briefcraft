@@ -3,7 +3,26 @@ import { maskPii, restorePii } from './pii.js';
 import { detectProjectType, verifyAndAssemble } from './verify.js';
 import { runQuickCheck } from './quickCheck.js';
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = 'gemini-3.5-flash';
+
+async function generateJsonWithFallback(ai, prompt, temperature = 0.1) {
+  const models = [DEFAULT_MODEL, FALLBACK_MODEL].filter((m, i, a) => m && a.indexOf(m) === i);
+  let lastErr;
+  for (const model of models) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: { responseMimeType: 'application/json', temperature }
+      });
+      return response.text;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
 
 function getClient() {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -54,12 +73,8 @@ ${masked}
 </client_request>`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: DEFAULT_MODEL,
-      contents: prompt,
-      config: { responseMimeType: 'application/json', temperature: 0.1 }
-    });
-    const parsed = safeParseJson(response.text);
+    const rawText = await generateJsonWithFallback(ai, prompt, 0.1);
+    const parsed = safeParseJson(rawText);
     const restored = restorePii(parsed, map);
     return verifyAndAssemble(originalText, restored, projectType, 'ai');
   } catch (err) {
@@ -113,12 +128,8 @@ ${masked}
 </client_reply>`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: DEFAULT_MODEL,
-      contents: prompt,
-      config: { responseMimeType: 'application/json', temperature: 0.1 }
-    });
-    const parsed = restorePii(safeParseJson(response.text), map);
+    const rawText = await generateJsonWithFallback(ai, prompt, 0.1);
+    const parsed = restorePii(safeParseJson(rawText), map);
     return {
       mode: 'ai',
       changes: (parsed.changes || []).map((c, idx) => ({ id: `chg-${Date.now()}-${idx}`, ...c })),
@@ -160,12 +171,8 @@ Return ONLY valid JSON:
 { "ideas": [{ "title": "...", "detail": "...", "effort": "Low|Medium|High" }] }`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: DEFAULT_MODEL,
-      contents: prompt,
-      config: { responseMimeType: 'application/json', temperature: 0.4 }
-    });
-    const parsed = safeParseJson(response.text);
+    const rawText = await generateJsonWithFallback(ai, prompt, 0.4);
+    const parsed = safeParseJson(rawText);
     const ideas = (parsed.ideas || []).slice(0, 4).map((idea, idx) => ({
       id: `idea-${Date.now()}-${idx}`,
       ...idea
