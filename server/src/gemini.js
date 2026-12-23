@@ -4,21 +4,43 @@ import { detectProjectType, verifyAndAssemble } from './verify.js';
 import { runQuickCheck } from './quickCheck.js';
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const FALLBACK_MODEL = 'gemini-3.5-flash';
+const FALLBACK_MODELS = ['gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function formatErrorSummary(err) {
+  const msg = String(err?.message || 'request failed');
+  if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand')) {
+    return 'Gemini is temporarily experiencing high demand (503) — try again in a few seconds';
+  }
+  if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
+    return 'Gemini free-tier rate limit reached (429) — wait a moment and retry';
+  }
+  return msg.length > 140 ? `${msg.slice(0, 140)}...` : msg;
+}
 
 async function generateJsonWithFallback(ai, prompt, temperature = 0.1) {
-  const models = [DEFAULT_MODEL, FALLBACK_MODEL].filter((m, i, a) => m && a.indexOf(m) === i);
+  const models = [DEFAULT_MODEL, ...FALLBACK_MODELS].filter((m, i, a) => m && a.indexOf(m) === i);
   let lastErr;
   for (const model of models) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: { responseMimeType: 'application/json', temperature }
-      });
-      return response.text;
-    } catch (err) {
-      lastErr = err;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: { responseMimeType: 'application/json', temperature }
+        });
+        return response.text;
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || '');
+        const isTransient = msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('429');
+        if (isTransient && attempt === 0) {
+          await sleep(1200);
+          continue;
+        }
+        break;
+      }
     }
   }
   throw lastErr;
@@ -81,7 +103,7 @@ ${masked}
     return runQuickCheck(
       originalText,
       projectType,
-      `AI unavailable (${err?.message || 'request failed'}) — switched to offline Quick Check.`
+      `${formatErrorSummary(err)} — switched to offline Quick Check.`
     );
   }
 }
