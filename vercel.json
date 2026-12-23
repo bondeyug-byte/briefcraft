@@ -1,0 +1,15 @@
+{
+  "services": {
+    "client": {
+      "root": "client"
+    },
+    "server": {
+      "root": "server",
+      "entrypoint": "src/index.js"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "server" } },
+    { "source": "/(.*)", "destination": { "service": "client" } }
+  ]
+}
