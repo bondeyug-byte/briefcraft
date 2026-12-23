@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ScrollScene3D from './components/ScrollScene3D.jsx';
 import {
   Copy,
   Printer,
@@ -444,6 +445,7 @@ export default function App() {
 
         {!analysis && (
           <nav className="nav-links" aria-label="Landing sections">
+            <a href="#walkthrough-3d">3D Tour</a>
             <a href="#how-it-works">How it works</a>
             <a href="#accuracy">Accuracy</a>
             <a href="#examples">Examples</a>
@@ -588,6 +590,9 @@ export default function App() {
                 </button>
               </form>
             </section>
+
+            {/* 3D SCROLL WALKTHROUGH */}
+            <ScrollScene3D theme={theme} />
 
             {/* HOW IT WORKS */}
             <section id="how-it-works" className="landing-section">

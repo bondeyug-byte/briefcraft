@@ -303,6 +303,142 @@ textarea:focus, input[type="text"]:focus { outline: 2px solid var(--accent); out
   color: var(--muted);
 }
 
+/* 3D Scroll Walkthrough */
+.scroll3d-section {
+  position: relative;
+  height: 240vh;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+
+.scroll3d-sticky {
+  position: sticky;
+  top: 66px;
+  min-height: calc(100vh - 82px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.scroll3d-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.scroll3d-header h2 { font-size: clamp(24px, 2.8vw, 32px); line-height: 1.1; }
+
+.scroll3d-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.scroll3d-bar {
+  width: 110px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.scroll3d-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.12s linear;
+}
+
+.scroll3d-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.95fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.scroll3d-stage {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 35%, rgba(216, 162, 74, 0.16), var(--surface) 72%);
+  min-height: 460px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.scroll3d-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+}
+
+.scroll3d-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 999px;
+  opacity: 0.9;
+}
+
+.scroll3d-fallback {
+  height: 100%;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 32px;
+  gap: 10px;
+}
+
+.scroll3d-chapters {
+  display: grid;
+  gap: 10px;
+}
+
+.scroll3d-card {
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.scroll3d-card.active {
+  opacity: 1;
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  transform: translateX(-3px);
+  box-shadow: var(--shadow);
+}
+.scroll3d-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.scroll3d-card h3 { font-size: 18px; color: var(--ink); margin-bottom: 4px; }
+.scroll3d-card p { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+@media (max-width: 960px) {
+  .scroll3d-section { height: auto; padding-bottom: 32px; }
+  .scroll3d-sticky { position: static; min-height: auto; }
+  .scroll3d-grid { grid-template-columns: 1fr; }
+  .scroll3d-stage, .scroll3d-canvas { min-height: 340px; }
+}
+
 /* Workspace */
 .workspace { display: grid; grid-template-columns: 1fr 330px; gap: 22px; align-items: start; }
 .sidebar { position: sticky; top: 74px; display: grid; gap: 16px; }
