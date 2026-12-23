@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ScrollScene3D from './components/ScrollScene3D.jsx';
+import ReviewLoader from './components/ReviewLoader.jsx';
 import {
   Copy,
   Printer,
@@ -484,6 +485,8 @@ export default function App() {
         </div>
       </header>
 
+      <ReviewLoader active={loading} />
+
       <main className="container">
         {!analysis ? (
           <>
@@ -738,7 +741,7 @@ export default function App() {
               </button>
             </div>
 
-            <div className="workspace">
+            <div className="workspace workspace-enter">
               <div className="card">
                 {stage === 1 && (
                   <>

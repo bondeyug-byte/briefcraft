@@ -439,6 +439,130 @@ textarea:focus, input[type="text"]:focus { outline: 2px solid var(--accent); out
   .scroll3d-stage, .scroll3d-canvas { min-height: 340px; }
 }
 
+/* Review Loading Animation Overlay & Workspace Entrance */
+.review-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(20, 15, 10, 0.58);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+
+.review-modal {
+  width: min(470px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 16px;
+  padding: 26px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.review-orb {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.review-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  animation: spin 1.1s linear infinite;
+}
+
+.review-ring-2 {
+  inset: 7px;
+  border-top-color: var(--ok);
+  border-right-color: transparent;
+  animation: spin 1.7s linear infinite reverse;
+}
+
+.review-steps {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.review-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  border: 1px solid transparent;
+  transition: all 0.25s ease;
+}
+
+.review-step.pending {
+  opacity: 0.42;
+  color: var(--muted);
+}
+
+.review-step.current {
+  opacity: 1;
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.review-step.done {
+  opacity: 0.9;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.review-scanbar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.review-scanbar > div {
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: scanSlide 1.25s ease-in-out infinite;
+}
+
+.workspace-enter {
+  animation: slideUpFade 0.35s ease;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes scanSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Workspace */
 .workspace { display: grid; grid-template-columns: 1fr 330px; gap: 22px; align-items: start; }
 .sidebar { position: sticky; top: 74px; display: grid; gap: 16px; }
